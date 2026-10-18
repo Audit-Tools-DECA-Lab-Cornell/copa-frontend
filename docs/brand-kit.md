@@ -37,6 +37,10 @@ What it means in practice:
 
 ## 2. Color tokens
 
+### Product logo assets
+
+The Coastal Blues logo masters and platform exports live in `../copa-assets/brand/`. Run `pnpm brand:build` there to regenerate this repo's `src/app/icon.png`, `apple-icon.png`, and multi-resolution `favicon.ico` together with the mobile icons and splash marks. `pnpm brand:check` verifies the copies and platform sizing. The logo retains COPA's map-pin/checkmark identity; opaque web icons use the shared light native plate for legibility on both light and dark browser chrome. See the [asset workflow](../../copa-assets/brand/README.md).
+
 All colors live in **`brand/tokens.json`** - the canonical source for this repo *and* for copa-mobile. `pnpm tokens:build` generates `src/lib/design-system.generated.ts` from it, which `DESIGN_SYSTEM.palettes` consumes in four modes: `light`/`dark` × `standard`/`high` contrast. They are emitted as CSS custom properties and mapped to Tailwind utilities in `src/app/globals.css`.
 
 **Never hard-code hex values in components, and never edit a `*.generated.ts` file** - edit `brand/tokens.json` and regenerate. `pnpm tokens:check` enforces this in CI. Cross-client divergences that predate the pipeline are declared under `knownDrift` in the token file rather than left implicit.
