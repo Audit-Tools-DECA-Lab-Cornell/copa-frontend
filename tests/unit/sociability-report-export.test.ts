@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { mergeAuditSessions } from "../../src/components/dashboard/place-report-merge";
+import { createDefaultReportFilter, setOverallSelection } from "../../src/lib/audit/report-filter";
 import {
 	buildSociabilityDimensionRankings,
 	type DomainReportRow,
 	getSociabilityCoverage
 } from "../../src/lib/audit/report-helpers";
+import { generateSingleAuditPdfBlob } from "../../src/lib/export/audit";
 import { buildAuditJsonExport } from "../../src/lib/export/audit/json";
 import { buildSingleAuditResponseRows } from "../../src/lib/export/audit/row-builders";
 import {
@@ -292,6 +294,8 @@ function exportFixture(
 		exportableAudit: {
 			auditSession: {
 				...auditSession,
+				place_name: "Test Park",
+				project_name: "Test Project",
 				aggregate: { ...auditSession.aggregate, sections: { social: sectionState } },
 				sections: { social: sectionState }
 			},
@@ -300,6 +304,22 @@ function exportFixture(
 		} as ExportableAudit
 	};
 }
+
+test("downloadable PDF contains overall and domain score figures using the export filter", async () => {
+	const { exportableAudit, instrument } = exportFixture(exportQuestion("multiple"), ["large_group", "play_alone"]);
+	const resultFilter = setOverallSelection(createDefaultReportFilter(), { playValue: true, usability: false });
+
+	const { blob } = await generateSingleAuditPdfBlob({ ...exportableAudit, resultFilter }, instrument);
+	const content = await blob.text();
+
+	assert.match(content, /\(Overall Scores\)/);
+	assert.match(content, /\(Domain Breakdown\)/);
+	assert.match(content, /\(Social Play\)/);
+	assert.match(content, /\(Small group\)/);
+	assert.match(content, /\(0%\)/);
+	assert.match(content, /\(N\/A\)/);
+	assert.doesNotMatch(content, /\(Usability\)/);
+});
 
 test("production response table exports explicit structural columns and summary scores for array answers", () => {
 	const fixture = exportFixture(exportQuestion("multiple"), ["large_group", "play_alone"]);

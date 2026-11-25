@@ -56,6 +56,15 @@ import {
 	toDomainTitle
 } from "@/lib/audit/report-helpers";
 import {
+	BAR_COLORS,
+	BAR_THRESHOLDS,
+	type MetricDef,
+	resolveConstructMetrics,
+	resolveSociabilityMetrics,
+	SCALE_METRICS,
+	SOCIABILITY_DIMENSION_METRICS
+} from "@/lib/audit/report-score-metrics";
+import {
 	getEffectiveScoreTotals,
 	getExecutionModeLabel,
 	getScoreVariantBuckets,
@@ -68,7 +77,6 @@ import {
 	readSpaceAuditQuestionValues,
 	resolveSpaceAuditDisplayValues
 } from "@/lib/export/audit/format-utils";
-import { CONSTRUCT_ACCENT_COLORS, SCALE_ACCENT_COLORS } from "@/lib/export/audit/types";
 import { cn } from "@/lib/utils";
 import type { AuditScoreTotals, PlayspaceInstrument } from "@/types/audit";
 import type { SociabilityDimensionKey } from "@/types/sociability";
@@ -133,100 +141,6 @@ function formatDateTime(iso: string): string {
 		hour12: true
 	}).format(date);
 }
-
-// ── Metric configuration ────────────────────────────────────────────────────
-
-type MetricKey =
-	| "provision"
-	| "variety"
-	| "challenge"
-	| "sociability"
-	| "sociability_play_alone"
-	| "sociability_small_group"
-	| "sociability_large_group"
-	| "play_value"
-	| "usability";
-
-interface MetricDef {
-	readonly key: MetricKey;
-	/** Translation key suffix under `shared.reportView`. */
-	readonly labelKey: string;
-	readonly getValue: (t: AuditScoreTotals) => number;
-	readonly getMax: (t: AuditScoreTotals) => number;
-}
-
-const SCALE_METRICS: readonly MetricDef[] = [
-	{
-		key: "provision",
-		labelKey: "metricProvision",
-		getValue: t => t.provision_total,
-		getMax: t => t.provision_total_max
-	},
-	{
-		key: "variety",
-		labelKey: "metricVariety",
-		getValue: t => t.variety_total,
-		getMax: t => t.variety_total_max
-	},
-	{
-		key: "challenge",
-		labelKey: "metricChallenge",
-		getValue: t => t.challenge_total,
-		getMax: t => t.challenge_total_max
-	}
-];
-
-/**
- * Sociability as three independent opportunities.
- *
- * Order here is storage order, not rank. All three share one colour and one column width so the
- * chart never suggests that larger-group play is worth more than playing alone.
- */
-const SOCIABILITY_DIMENSION_METRICS: readonly MetricDef[] = [
-	{
-		key: "sociability_play_alone",
-		labelKey: "metricSociabilityPlayAlone",
-		getValue: t => t.sociability_breakdown?.play_alone.total ?? 0,
-		getMax: t => t.sociability_breakdown?.play_alone.max ?? 0
-	},
-	{
-		key: "sociability_small_group",
-		labelKey: "metricSociabilitySmallGroup",
-		getValue: t => t.sociability_breakdown?.small_group.total ?? 0,
-		getMax: t => t.sociability_breakdown?.small_group.max ?? 0
-	},
-	{
-		key: "sociability_large_group",
-		labelKey: "metricSociabilityLargeGroup",
-		getValue: t => t.sociability_breakdown?.large_group.total ?? 0,
-		getMax: t => t.sociability_breakdown?.large_group.max ?? 0
-	}
-];
-
-/** Sociability as one aggregate, for instruments that never captured the three opportunities. */
-const SOCIABILITY_TOTAL_METRICS: readonly MetricDef[] = [
-	{
-		key: "sociability",
-		labelKey: "metricSociability",
-		getValue: t => t.sociability_total,
-		getMax: t => t.sociability_total_max
-	}
-];
-
-const CONSTRUCT_METRICS: readonly MetricDef[] = [
-	{
-		key: "play_value",
-		labelKey: "metricPlayValue",
-		getValue: t => t.play_value_total,
-		getMax: t => t.play_value_total_max
-	},
-	{
-		key: "usability",
-		labelKey: "metricUsability",
-		getValue: t => t.usability_total,
-		getMax: t => t.usability_total_max
-	}
-];
 
 /** Translation key suffix (under `shared.reportView`) per score variant. */
 const SCORE_VARIANT_LABEL_KEYS: Record<ScoreVariantKey, string> = {
@@ -327,29 +241,6 @@ function VariantComparisonTable({
 }
 
 // ── Bar colors & thresholds ──────────────────────────────────────────────────
-// Each bar is colored by its metric identity (not its score). The four PVUA scale
-// bars use the shared design-system scale colors; the two headline constructs use a
-// balanced teal/gold pair - co-equal peers, distinct from the scales and the brand
-// clay. Score tiers are shown as two dotted threshold lines.
-
-const BAR_COLORS: Record<MetricKey, string> = {
-	provision: SCALE_ACCENT_COLORS.provision,
-	variety: SCALE_ACCENT_COLORS.variety,
-	challenge: SCALE_ACCENT_COLORS.challenge,
-	// One colour for all four Sociability bars: the three opportunities are equal measures, so a
-	// per-dimension palette would read as a ranking.
-	sociability: SCALE_ACCENT_COLORS.sociability,
-	sociability_play_alone: SCALE_ACCENT_COLORS.sociability,
-	sociability_small_group: SCALE_ACCENT_COLORS.sociability,
-	sociability_large_group: SCALE_ACCENT_COLORS.sociability,
-	play_value: CONSTRUCT_ACCENT_COLORS.playValue,
-	usability: CONSTRUCT_ACCENT_COLORS.usability
-};
-
-// Percentage cutoffs where the legacy bar color used to change. Now rendered as
-// horizontal dotted lines across each bar, labeled at the start of each group.
-const BAR_THRESHOLDS = [33.3, 66.6] as const;
-
 // ── Bar group ────────────────────────────────────────────────────────────────
 
 /** One vertical bar track (no labels), centered within its data column. */
@@ -495,10 +386,8 @@ function AlignedScoreDisplay({
 }>) {
 	const t = useTranslations("shared.reportView");
 	const capturesDimensions = scores?.sociability_breakdown != null;
-	const sociabilityMetrics = capturesDimensions ? SOCIABILITY_DIMENSION_METRICS : SOCIABILITY_TOTAL_METRICS;
-	const constructMetrics = CONSTRUCT_METRICS.filter(metric =>
-		metric.key === "play_value" ? visibleConstructs.playValue : visibleConstructs.usability
-	);
+	const sociabilityMetrics = resolveSociabilityMetrics(scores);
+	const constructMetrics = resolveConstructMetrics(visibleConstructs);
 
 	const scaleTableW = LABEL_COL_W + SCALE_DATA_COL_W * SCALE_METRICS.length;
 	// The Sociability group keeps one footprint whether it shows three opportunities or the single
@@ -1090,7 +979,9 @@ function BestWorstSection({
 									return (
 										<div key={key} className="overflow-hidden rounded-lg border border-edge/40">
 											<div className={cn("px-3 py-2", CONSTRUCT_HEADER_CLASS_NAMES[key])}>
-												<p className="text-center text-xs font-bold">{t(CONSTRUCT_LABEL_KEYS[key])}</p>
+												<p className="text-center text-xs font-bold">
+													{t(CONSTRUCT_LABEL_KEYS[key])}
+												</p>
 											</div>
 											<div className="border-b border-edge/40 bg-status-success-surface px-3 py-2.5">
 												<div className="mb-1 flex items-center gap-1.5">

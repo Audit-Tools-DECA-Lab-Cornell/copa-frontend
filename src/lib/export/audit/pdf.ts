@@ -22,7 +22,8 @@
  *
  * ### Page structure
  * - **Page 1 (portrait A4)** - metadata + aggregate score summary table
- * - **Page 2+ (landscape A4)** - response matrix with section banners
+ * - **Score figures (portrait A4)** - overall and domain bar charts
+ * - **Response matrix (landscape A4)** - responses with section banners
  */
 
 import type { Cell, CellHookData } from "jspdf-autotable";
@@ -775,7 +776,10 @@ export async function generatePdfBlob(
 		);
 	}
 
-	// ── Page 2+: response matrix (landscape) ─────────────────────────────────
+	const { appendReportScoreFigures } = await import("./pdf-score-figures");
+	appendReportScoreFigures(doc, auditSession.audit_code, projection);
+
+	// ── Response matrix (landscape) ────────────────────────────────────────────
 
 	doc.addPage("a4", "landscape");
 
