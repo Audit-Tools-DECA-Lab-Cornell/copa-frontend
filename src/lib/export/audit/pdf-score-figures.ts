@@ -89,7 +89,12 @@ function drawScoreFigure(doc: jsPDF, scores: AuditScoreTotals | null, selection:
 }
 
 /** Print score charts as vectors, with each figure kept on one page. */
-export function appendReportScoreFigures(doc: jsPDF, auditCode: string, projection: ReportScoreProjection): void {
+export function appendReportScoreFigures(
+	doc: jsPDF,
+	auditCode: string,
+	projection: ReportScoreProjection,
+	startY: number
+): void {
 	const domainFigures = projection.domainRows
 		.filter(row => !projection.isFiltered || row.itemCount > 0)
 		.map(row => ({
@@ -102,13 +107,13 @@ export function appendReportScoreFigures(doc: jsPDF, auditCode: string, projecti
 		...domainFigures
 	];
 
-	let y = Number.POSITIVE_INFINITY;
+	let y = startY;
 	let showingDomains = false;
 	for (const [index, figure] of figures.entries()) {
 		doc.setFont("helvetica", "bold").setFontSize(12);
 		const title = doc.splitTextToSize(figure.title, doc.internal.pageSize.getWidth() - MARGIN * 2);
 		const titleHeight = title.length * 5;
-		const headingHeight = index > 0 ? 8 : 0;
+		const headingHeight = index > 0 && !showingDomains ? 8 : 0;
 
 		if (y + titleHeight + FIGURE_HEIGHT + headingHeight > doc.internal.pageSize.getHeight() - MARGIN) {
 			doc.addPage("a4", "portrait");

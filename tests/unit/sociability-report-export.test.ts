@@ -354,3 +354,32 @@ test("production response table preserves legacy scalar Sociability and marks st
 	assert.deepEqual(questionRow?.slice(10, 13), ["Not captured", "Not captured", "Not captured"]);
 	assert.deepEqual(rawScoreRow?.slice(10, 13), ["Not captured", "Not captured", "Not captured"]);
 });
+
+test("PDF summary tables and intact score charts share the available portrait pages", async () => {
+	const { exportableAudit, instrument } = exportFixture(exportQuestion("single"), "pairs");
+	for (const setupRowCount of [0, 9, 16]) {
+		const reportInstrument: PlayspaceInstrument = {
+			...instrument,
+			execution_modes: [{ key: "audit", label: "I am an administrator or manager of the playspace" }],
+			pre_audit_questions: Array.from({ length: setupRowCount }, (_, index) => ({
+				key: `setup_${index}`,
+				label: `Setup question ${index + 1}`,
+				page_key: "space_setup",
+				input_type: "single_select",
+				required: false,
+				visible_modes: ["audit"],
+				options: []
+			}))
+		};
+		const { blob } = await generateSingleAuditPdfBlob(exportableAudit, reportInstrument);
+		const pages = [...(await blob.text()).matchAll(/^stream\r?\n([\s\S]*?)\r?\nendstream/gm)].map(
+			match => match[1]
+		);
+		const lastScorePage = pages.findIndex(page => page.includes("(Sociability Breakdown)"));
+		const chartPage = pages.findIndex(page => page.includes("(Overall Scores)"));
+
+		assert.equal(lastScorePage, setupRowCount === 16 ? 1 : 0);
+		assert.equal(chartPage, setupRowCount === 0 ? 0 : 1);
+		assert.match(pages[chartPage], /\(Scale Scores\)/);
+	}
+});

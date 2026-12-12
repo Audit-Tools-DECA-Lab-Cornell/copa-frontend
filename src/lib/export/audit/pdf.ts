@@ -628,11 +628,11 @@ export async function generatePdfBlob(
 		autoTable(doc, {
 			head: [["Space Audit Setup", "Recorded Answer"]],
 			body: spaceAuditRows.map(row => [String(row[0] ?? ""), String(row[1] ?? "")]),
-			startY: lastY + 8,
+			startY: lastY + 5,
 			theme: "plain",
 			styles: {
 				fontSize: 9,
-				cellPadding: { top: 3, bottom: 3, left: 6, right: 6 },
+				cellPadding: { top: 2, bottom: 2, left: 6, right: 6 },
 				lineColor: AUDIT_PDF_PALETTE.border,
 				lineWidth: 0.2,
 				overflow: "linebreak"
@@ -662,11 +662,11 @@ export async function generatePdfBlob(
 	autoTable(doc, {
 		head: [["Score Metric", "Value"]],
 		body: scoreRows.map(r => r.cells),
-		startY: lastY + 8,
+		startY: lastY + 5,
 		theme: "plain",
 		styles: {
 			fontSize: 9,
-			cellPadding: { top: 3, bottom: 3, left: 6, right: 6 },
+			cellPadding: { top: 2, bottom: 2, left: 6, right: 6 },
 			lineColor: AUDIT_PDF_PALETTE.border,
 			lineWidth: 0.2
 		},
@@ -695,6 +695,8 @@ export async function generatePdfBlob(
 			data.cell.styles.fontStyle = row.bold ? "bold" : "normal";
 		}
 	});
+
+	lastY = docWithAutoTable.lastAutoTable.finalY;
 
 	// ── Page 1: Unsure interpretations (only when Unsure answers exist) ───────
 
@@ -749,7 +751,7 @@ export async function generatePdfBlob(
 				]
 			],
 			body: variantRows,
-			startY: docWithAutoTable.lastAutoTable.finalY + 8,
+			startY: lastY + 5,
 			theme: "plain",
 			styles: {
 				fontSize: 8,
@@ -764,20 +766,21 @@ export async function generatePdfBlob(
 				fontStyle: "bold",
 				fontSize: 8
 			},
-			margin: { left: PAGE_MARGIN, right: PAGE_MARGIN },
+			margin: { left: PAGE_MARGIN, right: PAGE_MARGIN, bottom: PAGE_MARGIN + 4 },
 			tableWidth: USABLE_WIDTH
 		});
+		lastY = docWithAutoTable.lastAutoTable.finalY + 4;
 		doc.setFontSize(7.5);
 		doc.setTextColor(...AUDIT_PDF_PALETTE.mutedText);
 		doc.text(
 			`${unsureCount} Unsure answer${unsureCount === 1 ? "" : "s"} found. The saved score uses "Unsure excluded".`,
 			PAGE_MARGIN,
-			docWithAutoTable.lastAutoTable.finalY + 4
+			lastY
 		);
 	}
 
 	const { appendReportScoreFigures } = await import("./pdf-score-figures");
-	appendReportScoreFigures(doc, auditSession.audit_code, projection);
+	appendReportScoreFigures(doc, auditSession.audit_code, projection, lastY + 9);
 
 	// ── Response matrix (landscape) ────────────────────────────────────────────
 
