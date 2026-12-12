@@ -357,10 +357,31 @@ test("production response table preserves legacy scalar Sociability and marks st
 
 test("PDF summary tables and intact score charts share the available portrait pages", async () => {
 	const { exportableAudit, instrument } = exportFixture(exportQuestion("single"), "pairs");
-	for (const setupRowCount of [0, 9, 16]) {
+	const audit = {
+		...exportableAudit.auditSession,
+		audit_code: "TEST-COMBINED-PARK-AUDIT-SUBMISSION-20260513151319",
+		started_at: "2026-05-13T15:13:00Z",
+		submitted_at: "2026-05-14T14:53:00Z"
+	} as Parameters<typeof mergeAuditSessions>[0];
+	const survey = {
+		...audit,
+		...session("survey", totals(1)),
+		audit_code: "TEST-COMBINED-PARK-SURVEY-SUBMISSION-20260623203918"
+	} as Parameters<typeof mergeAuditSessions>[1];
+	const combined = mergeAuditSessions(audit, survey);
+	for (const { auditSession, setupRowCount, lastScorePage, chartPage } of [
+		{ auditSession: exportableAudit.auditSession, setupRowCount: 0, lastScorePage: 0, chartPage: 0 },
+		{ auditSession: exportableAudit.auditSession, setupRowCount: 9, lastScorePage: 0, chartPage: 1 },
+		{ auditSession: exportableAudit.auditSession, setupRowCount: 16, lastScorePage: 0, chartPage: 1 },
+		{ auditSession: exportableAudit.auditSession, setupRowCount: 20, lastScorePage: 1, chartPage: 1 },
+		{ auditSession: combined, setupRowCount: 9, lastScorePage: 0, chartPage: 1 }
+	]) {
 		const reportInstrument: PlayspaceInstrument = {
 			...instrument,
-			execution_modes: [{ key: "audit", label: "I am an administrator or manager of the playspace" }],
+			execution_modes: [
+				{ key: "audit", label: "I am an onsite auditor for this playspace" },
+				{ key: "survey", label: "I am an administrator or manager of the playspace" }
+			],
 			pre_audit_questions: Array.from({ length: setupRowCount }, (_, index) => ({
 				key: `setup_${index}`,
 				label: `Setup question ${index + 1}`,
@@ -371,15 +392,19 @@ test("PDF summary tables and intact score charts share the available portrait pa
 				options: []
 			}))
 		};
-		const { blob } = await generateSingleAuditPdfBlob(exportableAudit, reportInstrument);
+		const { blob } = await generateSingleAuditPdfBlob({ ...exportableAudit, auditSession }, reportInstrument);
 		const pages = [...(await blob.text()).matchAll(/^stream\r?\n([\s\S]*?)\r?\nendstream/gm)].map(
 			match => match[1]
 		);
-		const lastScorePage = pages.findIndex(page => page.includes("(Sociability Breakdown)"));
-		const chartPage = pages.findIndex(page => page.includes("(Overall Scores)"));
-
-		assert.equal(lastScorePage, setupRowCount === 16 ? 1 : 0);
-		assert.equal(chartPage, setupRowCount === 0 ? 0 : 1);
+		assert.equal(
+			pages.findIndex(page => page.includes("(Sociability Breakdown)")),
+			lastScorePage
+		);
+		assert.equal(
+			pages.findIndex(page => page.includes("(Overall Scores)")),
+			chartPage
+		);
+		assert.match(pages[lastScorePage], /\(Summary Score\)/);
 		assert.match(pages[chartPage], /\(Scale Scores\)/);
 	}
 });

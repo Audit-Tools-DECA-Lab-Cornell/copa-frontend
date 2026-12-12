@@ -26,7 +26,7 @@
  * - **Response matrix (landscape A4)** - responses with section banners
  */
 
-import type { Cell, CellHookData } from "jspdf-autotable";
+import type { Cell, CellHookData, UserOptions } from "jspdf-autotable";
 
 import type { PromptSegment } from "@/lib/audit/prompt-segments";
 import {
@@ -448,11 +448,9 @@ export async function generatePdfBlob(
 		});
 
 		const combinedDetailsBottomY = docWithAutoTable.lastAutoTable?.finalY ?? 100;
-		const sourceTableStartY = combinedDetailsBottomY + 6;
-		const sourceBodyFor = (
-			sourceLabel: "Place Audit" | "Place Survey",
-			sourceSession: typeof combinedSources.audit
-		) =>
+		const sourceTableStartY = combinedDetailsBottomY + 5;
+		const sourceTableStyles = { ...infoStyles, cellPadding: { ...infoStyles.cellPadding, top: 2, bottom: 2 } };
+		const sourceBodyFor = (sourceSession: typeof combinedSources.audit) =>
 			[
 				["Submission", sourceSession.audit_code],
 				["Auditor Code", sourceSession.auditor_code],
@@ -463,11 +461,11 @@ export async function generatePdfBlob(
 			] as [string, string][];
 
 		autoTable(doc, {
-			head: [["Place Audit Submission", ""]],
-			body: sourceBodyFor("Place Audit", combinedSources.audit),
+			head: [[{ content: "Place Audit Submission", colSpan: 2 }]],
+			body: sourceBodyFor(combinedSources.audit),
 			startY: sourceTableStartY,
 			theme: "plain",
-			styles: infoStyles,
+			styles: sourceTableStyles,
 			headStyles: { ...infoHeadStyles, halign: "left" },
 			columnStyles: { 0: infoLabelStyles, 1: infoValueStyles },
 			margin: { left: PAGE_MARGIN, right: PAGE_MARGIN + halfWidth + 6 },
@@ -476,11 +474,11 @@ export async function generatePdfBlob(
 		const auditSourceBottomY = docWithAutoTable.lastAutoTable?.finalY ?? sourceTableStartY;
 
 		autoTable(doc, {
-			head: [["Place Survey Submission", ""]],
-			body: sourceBodyFor("Place Survey", combinedSources.survey),
+			head: [[{ content: "Place Survey Submission", colSpan: 2 }]],
+			body: sourceBodyFor(combinedSources.survey),
 			startY: sourceTableStartY,
 			theme: "plain",
-			styles: infoStyles,
+			styles: sourceTableStyles,
 			headStyles: { ...infoHeadStyles, halign: "left" },
 			columnStyles: { 0: infoLabelStyles, 1: infoValueStyles },
 			margin: { left: PAGE_MARGIN + halfWidth + 6, right: PAGE_MARGIN },
@@ -659,14 +657,16 @@ export async function generatePdfBlob(
 		lastY = docWithAutoTable.lastAutoTable.finalY;
 	}
 
-	autoTable(doc, {
+	const scoreRowPadding = 2;
+	const scoreTableOptions: UserOptions = {
 		head: [["Score Metric", "Value"]],
 		body: scoreRows.map(r => r.cells),
 		startY: lastY + 5,
 		theme: "plain",
+		pageBreak: "avoid",
 		styles: {
 			fontSize: 9,
-			cellPadding: { top: 2, bottom: 2, left: 6, right: 6 },
+			cellPadding: { top: scoreRowPadding, bottom: scoreRowPadding, left: 6, right: 6 },
 			lineColor: AUDIT_PDF_PALETTE.border,
 			lineWidth: 0.2
 		},
@@ -694,7 +694,27 @@ export async function generatePdfBlob(
 			data.cell.styles.textColor = color;
 			data.cell.styles.fontStyle = row.bold ? "bold" : "normal";
 		}
-	});
+	};
+
+	// Measure with the same renderer that wraps and draws the cells. Tighten padding
+	// only when the complete summary can still fit comfortably on this page.
+	const measured = autoTableModule.__createTable(doc, scoreTableOptions);
+	const rows = [...measured.head, ...measured.body];
+	const tableHeight = rows.reduce((sum, row) => sum + row.height, 0);
+	const available = doc.internal.pageSize.getHeight() - measured.settings.margin.bottom - measured.settings.startY;
+	const excess = tableHeight - available;
+	const verticalPadding = scoreRowPadding - (excess + 0.1) / (2 * rows.length);
+	if (excess > 0 && verticalPadding >= 1) {
+		autoTable(doc, {
+			...scoreTableOptions,
+			styles: {
+				...scoreTableOptions.styles,
+				cellPadding: { top: verticalPadding, bottom: verticalPadding, left: 6, right: 6 }
+			}
+		});
+	} else {
+		autoTableModule.__drawTable(doc, measured);
+	}
 
 	lastY = docWithAutoTable.lastAutoTable.finalY;
 
