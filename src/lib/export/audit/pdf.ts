@@ -330,7 +330,7 @@ export async function generatePdfBlob(
 	doc.setFontSize(13);
 	doc.setFont("helvetica", "bold");
 	doc.setTextColor(...AUDIT_PDF_PALETTE.headerText);
-	doc.text(combinedSources === null ? "PVUA Audit Export" : "PVUA Combined Report Export", PAGE_MARGIN, 10);
+	doc.text(combinedSources === null ? "COPA Audit Export" : "COPA Combined Report Export", PAGE_MARGIN, 10);
 	doc.setFontSize(9);
 	doc.setFont("helvetica", "normal");
 	doc.setTextColor(180, 190, 200);
@@ -845,7 +845,7 @@ export async function generatePdfBlob(
 
 	doc.setFontSize(13);
 	doc.setTextColor(...AUDIT_PDF_PALETTE.headerFill);
-	doc.text(`${auditSession.audit_code} - ${auditSession.place_name} - PVUA Response Matrix`, pdfMargin.left, 14);
+	doc.text(`${auditSession.audit_code} - ${auditSession.place_name} - COPA Response Matrix`, pdfMargin.left, 14);
 
 	if (combinedSources !== null) {
 		const legendTop = 16.5;

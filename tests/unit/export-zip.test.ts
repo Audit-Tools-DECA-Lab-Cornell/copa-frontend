@@ -43,21 +43,21 @@ test("ExportZipBuilder de-duplicates colliding file paths and preserves extensio
 
 /** Directory segments are slugged; the final segment keeps its file extension. */
 test("slugifyPath preserves the file extension on the last segment", () => {
-	assert.equal(slugifyPath("Project A/Place B/pvua-AUD-001.PDF"), "project-a/place-b/pvua-aud-001.pdf");
+	assert.equal(slugifyPath("Project A/Place B/copa-AUD-001.PDF"), "project-a/place-b/copa-aud-001.pdf");
 	assert.equal(slugifyPath("index.xlsx"), "index.xlsx");
 });
 
 test("slugifyFileName preserves common generated export extensions", () => {
 	assert.equal(slugifyFileName("manifest.json"), "manifest.json");
 	assert.equal(slugifyFileName("index.xlsx"), "index.xlsx");
-	assert.equal(slugifyFileName("pvua-AUD-001.pdf"), "pvua-aud-001.pdf");
+	assert.equal(slugifyFileName("copa-AUD-001.pdf"), "copa-aud-001.pdf");
 });
 
 test("ExportZipBuilder writes archive entries with dot extensions", async () => {
 	const zip = await ExportZipBuilder.create();
 	zip.addJson("manifest.json", { ok: true });
 	zip.addFile("index.xlsx", new Uint8Array([1]));
-	zip.addFile("audits/pvua-AUD-001.pdf", new Uint8Array([2]));
+	zip.addFile("audits/copa-AUD-001.pdf", new Uint8Array([2]));
 
 	const archiveBlob = await zip.generate();
 	const archive = await JSZip.loadAsync(await archiveBlob.arrayBuffer());
@@ -65,7 +65,7 @@ test("ExportZipBuilder writes archive entries with dot extensions", async () => 
 		.filter(entry => !entry.dir)
 		.map(entry => entry.name)
 		.sort();
-	assert.deepEqual(entries, ["audits/pvua-aud-001.pdf", "index.xlsx", "manifest.json"]);
+	assert.deepEqual(entries, ["audits/copa-aud-001.pdf", "index.xlsx", "manifest.json"]);
 	assert.equal(
 		entries.some(entry => entry.endsWith("-json") || entry.endsWith("-xlsx") || entry.endsWith("-pdf")),
 		false

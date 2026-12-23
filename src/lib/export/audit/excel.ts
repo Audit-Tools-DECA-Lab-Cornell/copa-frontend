@@ -451,7 +451,7 @@ export function buildCsvText(rows: readonly SpreadsheetRow[]): string {
  * Generates a styled XLSX workbook blob with up to three sheets:
  * - **Space Audit** - the space-setup pre-audit responses (omitted when none)
  * - **Overview** - key/value metadata and aggregate scores
- * - **Responses** - the full PVUA response matrix
+ * - **Responses** - the full COPA response matrix
  */
 export function generateXlsxBlob(
 	exportableAudit: ExportableAudit,
@@ -485,7 +485,7 @@ export function generateXlsxBlob(
 		},
 		{
 			name: "Responses",
-			title: "PVUA Response Matrix",
+			title: "COPA Response Matrix",
 			rows: [[...responseHeaders], ...responseRows],
 			columnWidths:
 				responseHeaders === SINGLE_RESPONSE_HEADERS

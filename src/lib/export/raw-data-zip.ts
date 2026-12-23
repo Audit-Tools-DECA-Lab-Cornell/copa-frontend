@@ -12,8 +12,8 @@
  *   manifest.json
  *   index.xlsx
  *   <project>/<place>/index.xlsx
- *   <project>/<place>/audits/pvua-<code>.pdf
- *   <project>/<place>/audits/pvua-<code>.xlsx
+ *   <project>/<place>/audits/copa-<code>.pdf
+ *   <project>/<place>/audits/copa-<code>.xlsx
  *   <project>/<place>/reports/combined/<name>.pdf
  *   <project>/<place>/reports/combined/<name>.xlsx
  *

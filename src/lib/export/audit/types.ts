@@ -27,6 +27,12 @@ export type {
 
 // ── Public API types ─────────────────────────────────────────────────────────
 
+/**
+ * Tool name printed in every export. Instrument versions carry their own recorded title, so exports use this
+ * constant to show one product name whichever version an audit was submitted with.
+ */
+export const EXPORT_TOOL_NAME = "Comprehensive Outdoor Playspace Audit (COPA) Tool";
+
 /** The set of file formats a single audit can be exported as. */
 export type AuditExportFormat = "pdf" | "csv" | "xlsx" | "json";
 
@@ -148,7 +154,7 @@ export function getWebScaleAccentColor(
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 /**
- * Column headers for the PVUA response matrix (CSV, XLSX Responses sheet, PDF).
+ * Column headers for the COPA response matrix (CSV, XLSX Responses sheet, PDF).
  *
  * The Sociability aggregate is followed by one structural column per play opportunity. The three
  * stay present for every instrument: a scalar-Sociability audit marks them "Not captured" rather

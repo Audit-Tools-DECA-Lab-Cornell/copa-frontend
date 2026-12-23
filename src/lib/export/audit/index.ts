@@ -68,7 +68,7 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
  *
  * @example
  * buildExportFileName("AUD-ACME-24-001234", "pdf")
- * // → "pvua-aud-acme-24-001234.pdf"
+ * // → "copa-aud-acme-24-001234.pdf"
  */
 export function buildExportFileName(
 	auditCode: string,
@@ -77,7 +77,7 @@ export function buildExportFileName(
 ): string {
 	const slug = slugifySegment(auditCode);
 	const suffix = buildFilterFileNameSuffix(resultFilter);
-	return `pvua-${slug}${suffix}.${format}`;
+	return `copa-${slug}${suffix}.${format}`;
 }
 
 /**

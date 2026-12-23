@@ -64,7 +64,7 @@ import type {
 	SpreadsheetRow,
 	WorkbookRowMetadata
 } from "./types";
-import { SINGLE_RESPONSE_HEADERS } from "./types";
+import { EXPORT_TOOL_NAME, SINGLE_RESPONSE_HEADERS } from "./types";
 
 interface ResponseTableBuildResult {
 	readonly rows: readonly SpreadsheetRow[];
@@ -263,7 +263,7 @@ export function buildOverviewRows(
 	return [
 		["Field", "Value"],
 		...resultsIncludedRows,
-		["Instrument", `${instrument.instrument_name} v${instrument.instrument_version}`],
+		["Instrument", `${EXPORT_TOOL_NAME} v${instrument.instrument_version}`],
 		["Audit Code", auditSession.audit_code],
 		["Place Name", auditSession.place_name],
 		["Project Name", auditSession.project_name],
@@ -398,7 +398,7 @@ export function buildSociabilityBreakdownScoreRows(totals: AuditScoreTotals): re
 // ── Responses sheet ───────────────────────────────────────────────────────────
 
 /**
- * Builds the full row set for the PVUA Response Matrix.
+ * Builds the full row set for the COPA Response Matrix.
  *
  * Each visible question in each section produces one data row. The section is
  * preceded by a header row and followed by per-section summary rows. An

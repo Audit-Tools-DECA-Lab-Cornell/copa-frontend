@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { require as requireCommonJs } from "tsx/cjs/api";
+
 import { mergeAuditSessions } from "../../src/components/dashboard/place-report-merge";
 import { createDefaultReportFilter, setOverallSelection } from "../../src/lib/audit/report-filter";
 import {
@@ -406,5 +408,58 @@ test("PDF summary tables and intact score charts share the available portrait pa
 		);
 		assert.match(pages[lastScorePage], /\(Summary Score\)/);
 		assert.match(pages[chartPage], /\(Scale Scores\)/);
+	}
+});
+
+/**
+ * The spreadsheet library is CommonJS, so its functions only resolve on a namespace import when the export
+ * modules are loaded as CommonJS too - the same interop the bundled app applies.
+ */
+const spreadsheetExports = requireCommonJs(
+	"../../src/lib/export/audit/index.ts",
+	import.meta.url
+) as typeof import("../../src/lib/export/audit");
+const { generateCsvBlob } = requireCommonJs(
+	"../../src/lib/export/audit/excel.ts",
+	import.meta.url
+) as typeof import("../../src/lib/export/audit/excel");
+const XLSX = requireCommonJs("xlsx-js-style", import.meta.url) as typeof import("xlsx-js-style");
+
+test("single and combined report exports carry the COPA name and never the retired acronym", async () => {
+	const { exportableAudit, instrument: fixtureInstrument } = exportFixture(exportQuestion("multiple"), [
+		"play_alone"
+	]);
+	const instrument = { ...fixtureInstrument, instrument_name: "Playspace Play Value and Usability Audit Tool" };
+	const combinedSession = mergeAuditSessions(
+		{ ...exportableAudit.auditSession, auditor_code: "auditor-audit", place_type: null },
+		{ ...session("survey", totals(2)), auditor_code: "auditor-survey", place_type: null }
+	);
+	const reports = [
+		{ exportable: exportableAudit, heading: /\(COPA Audit Export\)/ },
+		{
+			exportable: { ...exportableAudit, auditSession: combinedSession },
+			heading: /\(COPA Combined Report Export\)/
+		}
+	];
+
+	for (const { exportable, heading } of reports) {
+		const pdf = await generateSingleAuditPdfBlob(exportable, instrument);
+		const pdfContent = await pdf.blob.text();
+		assert.match(pdf.filename, /^copa-.+\.pdf$/);
+		assert.match(pdfContent, heading);
+		assert.match(pdfContent, /COPA Response Matrix/);
+		assert.doesNotMatch(pdfContent, /PVUA|Usability Audit/i);
+
+		for (const format of ["xlsx", "json"] as const) {
+			const { filename } = spreadsheetExports.generateSingleAuditBlob(exportable, instrument, format);
+			assert.match(filename, new RegExp(`^copa-.+\\.${format}$`));
+		}
+
+		const xlsx = spreadsheetExports.generateSingleAuditBlob(exportable, instrument, "xlsx");
+		const workbook = XLSX.read(await xlsx.blob.arrayBuffer(), { type: "array" });
+		const sheetText = workbook.SheetNames.map(name => XLSX.utils.sheet_to_csv(workbook.Sheets[name]!)).join("\n");
+		assert.match(sheetText, /Comprehensive Outdoor Playspace Audit \(COPA\) Tool v5\.32/);
+		assert.doesNotMatch(sheetText, /PVUA|Usability Audit/i);
+		assert.doesNotMatch(await generateCsvBlob(exportable, instrument).text(), /PVUA|Usability Audit/i);
 	}
 });

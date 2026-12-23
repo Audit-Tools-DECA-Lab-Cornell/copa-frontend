@@ -72,7 +72,7 @@ test.describe("@reports result filters", () => {
 		const downloadPromise = page.waitForEvent("download");
 		await page.getByRole("button", { name: "Excel", exact: true }).click();
 		const download = await downloadPromise;
-		expect(download.suggestedFilename()).toMatch(/^pvua-.+-play-value\.xlsx$/u);
+		expect(download.suggestedFilename()).toMatch(/^copa-.+-play-value\.xlsx$/u);
 
 		await resetToFullReport.click();
 		await constructToggle(overallFilter, "Play Value").click();

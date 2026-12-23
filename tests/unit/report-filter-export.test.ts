@@ -13,23 +13,23 @@ const USABILITY_ONLY = { playValue: false, usability: true };
 // ---------------------------------------------------------------------------
 
 test("an unfiltered export keeps the original filename", () => {
-	assert.equal(buildExportFileName("AUDIT-1", "xlsx"), "pvua-audit-1.xlsx");
-	assert.equal(buildExportFileName("AUDIT-1", "xlsx", createDefaultReportFilter()), "pvua-audit-1.xlsx");
+	assert.equal(buildExportFileName("AUDIT-1", "xlsx"), "copa-audit-1.xlsx");
+	assert.equal(buildExportFileName("AUDIT-1", "xlsx", createDefaultReportFilter()), "copa-audit-1.xlsx");
 });
 
 test("a play-value-only export names the construct in its filename", () => {
 	const filter = setOverallSelection(createDefaultReportFilter(), PLAY_VALUE_ONLY);
-	assert.equal(buildExportFileName("AUDIT-1", "pdf", filter), "pvua-audit-1-play-value.pdf");
+	assert.equal(buildExportFileName("AUDIT-1", "pdf", filter), "copa-audit-1-play-value.pdf");
 });
 
 test("a usability-only export names the construct in its filename", () => {
 	const filter = setOverallSelection(createDefaultReportFilter(), USABILITY_ONLY);
-	assert.equal(buildExportFileName("AUDIT-1", "pdf", filter), "pvua-audit-1-usability.pdf");
+	assert.equal(buildExportFileName("AUDIT-1", "pdf", filter), "copa-audit-1-usability.pdf");
 });
 
 test("a domain-customized export is still marked filtered in its filename", () => {
 	const filter = setDomainOverride(createDefaultReportFilter(), "seating", USABILITY_ONLY);
-	assert.equal(buildExportFileName("AUDIT-1", "xlsx", filter), "pvua-audit-1-filtered.xlsx");
+	assert.equal(buildExportFileName("AUDIT-1", "xlsx", filter), "copa-audit-1-filtered.xlsx");
 });
 
 // ---------------------------------------------------------------------------
