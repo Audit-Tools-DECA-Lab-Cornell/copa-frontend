@@ -1352,25 +1352,20 @@
 		"accountDeletedConfirmation": "Ihr Konto wurde dauerhaft gelöscht. Für eine Rückkehr benötigen Sie eine neue Einladung.",
 		"noAccount": "Noch kein Konto?",
 		"signUpLink": "Registrieren",
-		"demoPasswordHint": "Demo-Passwort:",
 		"admin": {
 			"title": "Anmeldung für Administratoren",
 			"description": "Überblick über alle Konten, Projekte, Orte und Audit-Aktivitäten.",
-			"emailPlaceholder": "admin@firma.com",
-			"demoLabel": "Demo-Admin:"
+			"emailPlaceholder": "admin@firma.com"
 		},
 		"manager": {
 			"title": "Anmeldung für Manager",
 			"description": "Dashboard mit vollem Zugriff: Projekte, Orte, Auditoren und kombinierte Scores.",
-			"emailPlaceholder": "manager@firma.com",
-			"demoLabel": "Demo-Manager:",
-			"demoOr": "oder"
+			"emailPlaceholder": "manager@firma.com"
 		},
 		"auditor": {
 			"title": "Anmeldung für Auditoren",
 			"description": "Zugewiesene Audits und Ausführung auf Ortsebene.",
-			"emailPlaceholder": "auditor@firma.com",
-			"demoLabel": "Als Auditor registrieren oder Seed-Konten verwenden."
+			"emailPlaceholder": "auditor@firma.com"
 		}
 	},
 	"signup": {

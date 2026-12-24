@@ -1370,25 +1370,20 @@
 		"accountDeletedConfirmation": "Your account has been permanently deleted. You'll need a new invitation if you want to return.",
 		"noAccount": "Don't have an account?",
 		"signUpLink": "Sign up",
-		"demoPasswordHint": "Demo password:",
 		"admin": {
 			"title": "Administrator sign in",
 			"description": "Global oversight across accounts, projects, places, and audit activity.",
-			"emailPlaceholder": "admin@company.com",
-			"demoLabel": "Demo admin:"
+			"emailPlaceholder": "admin@company.com"
 		},
 		"manager": {
 			"title": "Manager sign in",
 			"description": "Full-access dashboard: projects, places, auditors, and combined scores.",
-			"emailPlaceholder": "manager@company.com",
-			"demoLabel": "Demo managers:",
-			"demoOr": "or"
+			"emailPlaceholder": "manager@company.com"
 		},
 		"auditor": {
 			"title": "Auditor sign in",
 			"description": "Assigned audits and place-level execution.",
-			"emailPlaceholder": "auditor@company.com",
-			"demoLabel": "Sign up as auditor or use seeded accounts."
+			"emailPlaceholder": "auditor@company.com"
 		}
 	},
 	"signup": {
