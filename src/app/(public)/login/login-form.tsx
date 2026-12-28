@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import type { AuthResponse } from "@/lib/auth/auth-api";
 import { loginWithCredentials } from "@/lib/auth/auth-api";
 import { setBrowserAuthSession } from "@/lib/auth/browser-session";
@@ -99,9 +98,6 @@ interface RoleLoginCardProps {
 	title: string;
 	description: string;
 	emailPlaceholder: string;
-	demoHint: React.ReactNode;
-	demoEmail: string;
-	demoPassword: string;
 	nextParam: string | null;
 	disabled: boolean;
 	onLoginStart: () => void;
@@ -113,9 +109,6 @@ function RoleLoginCard({
 	title,
 	description,
 	emailPlaceholder,
-	demoHint,
-	demoEmail,
-	demoPassword,
 	nextParam,
 	disabled,
 	onLoginStart,
@@ -126,7 +119,6 @@ function RoleLoginCard({
 	const [values, setValues] = React.useState<LoginValues>({ email: "", password: "" });
 	const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<keyof LoginValues, string>>>({});
 	const [serverError, setServerError] = React.useState<string | null>(null);
-	const [showPasswordHint, setShowPasswordHint] = React.useState(false);
 	const [isSubmitting, setIsSubmitting] = React.useState(false);
 
 	const handleSubmit: FormSubmitHandler = async event => {
@@ -163,7 +155,6 @@ function RoleLoginCard({
 			router.push(redirectPath);
 		} catch (error) {
 			setServerError(error instanceof Error ? error.message : t("errors.unexpected"));
-			setShowPasswordHint(true);
 			setIsSubmitting(false);
 			onLoginEnd();
 		}
@@ -180,13 +171,6 @@ function RoleLoginCard({
 					{serverError ? (
 						<div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
 							{serverError}
-							<br />
-							<span className="text-xs text-muted-foreground">
-								<span className="text-primary">Use Email:</span>{" "}
-								<span className="font-mono">{demoEmail}</span> and{" "}
-								<span className="text-primary">Password:</span>{" "}
-								<span className="font-mono">{demoPassword}</span> to login.
-							</span>
 						</div>
 					) : null}
 
@@ -237,17 +221,6 @@ function RoleLoginCard({
 						{isSubmitting ? <PendingButtonLabel label={t("actions.signingIn")} /> : t("actions.signIn")}
 					</Button>
 				</form>
-
-				<Separator className="my-6" />
-
-				<div className="space-y-1">
-					{demoHint}
-					{showPasswordHint ? (
-						<p className="text-xs font-medium text-status-warning">
-							{t("demoPasswordHint")} <span className="font-mono">{demoPassword}</span>
-						</p>
-					) : null}
-				</div>
 			</CardContent>
 		</Card>
 	);
@@ -278,14 +251,6 @@ export function LoginForm({ nextParam, accountDeleted = false }: Readonly<LoginF
 							title={t("admin.title")}
 							description={t("admin.description")}
 							emailPlaceholder={t("admin.emailPlaceholder")}
-							demoEmail="playspace.admin@example.org"
-							demoPassword="DemoPass123!"
-							demoHint={
-								<p className="text-xs text-muted-foreground">
-									<span className="font-medium text-status-warning">{t("admin.demoLabel")}</span>{" "}
-									<span className="font-mono">playspace.admin@example.org</span>
-								</p>
-							}
 							nextParam={nextParam}
 							disabled={activeCard !== null && activeCard !== "admin"}
 							onLoginStart={() => setActiveCard("admin")}
@@ -297,15 +262,6 @@ export function LoginForm({ nextParam, accountDeleted = false }: Readonly<LoginF
 							title={t("manager.title")}
 							description={t("manager.description")}
 							emailPlaceholder={t("manager.emailPlaceholder")}
-							demoEmail="manager@example.org"
-							demoPassword="DemoPass123!"
-							demoHint={
-								<p className="text-xs text-muted-foreground">
-									<span className="font-medium text-status-warning">{t("manager.demoLabel")}</span>{" "}
-									<span className="font-mono">manager@example.org</span> {t("manager.demoOr")}{" "}
-									<span className="font-mono">canterbury.manager@example.org</span>
-								</p>
-							}
 							nextParam={nextParam}
 							disabled={activeCard !== null && activeCard !== "manager"}
 							onLoginStart={() => setActiveCard("manager")}
@@ -317,14 +273,6 @@ export function LoginForm({ nextParam, accountDeleted = false }: Readonly<LoginF
 							title={t("auditor.title")}
 							description={t("auditor.description")}
 							emailPlaceholder={t("auditor.emailPlaceholder")}
-							demoEmail="talia.cooper@example.org"
-							demoPassword="DemoPass123!"
-							demoHint={
-								<p className="text-xs text-muted-foreground">
-									<span className="font-medium text-status-warning">{t("auditor.demoLabel")}</span>{" "}
-									<span className="font-mono">talia.cooper@example.org</span>
-								</p>
-							}
 							nextParam={nextParam}
 							disabled={activeCard !== null && activeCard !== "auditor"}
 							onLoginStart={() => setActiveCard("auditor")}
